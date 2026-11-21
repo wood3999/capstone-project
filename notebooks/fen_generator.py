@@ -1,0 +1,127 @@
+import cv2 as cv 
+from ultralytics import YOLO
+from process_photos import process_photo
+from utils import draw_points, write_image, draw_point
+
+def main(): 
+  test_image = "/Users/tatewoodward/Coding/Projects/capstone-project/data/testing/board_images/starting_position.jpeg"
+  image = cv.imread(test_image)
+  processed_image = process_photo(image, "starting_position_2") 
+
+  model = YOLO("/Users/tatewoodward/Coding/Projects/capstone-project/models/Cropped_100/weights/best.pt")
+  results = model.predict(processed_image)
+
+  board = [[None for _ in range(8)] for _ in range(8)]
+
+  for result in results:
+    for box in result.boxes:
+      piece_type = result.names[int(box.cls[0])]
+      x, y, width, height = box.xywh[0].tolist()
+      confidence = float(box.conf[0])
+      piece_center = (x, y) 
+      square_coords = find_closest_square(piece_center) 
+      # have to change the row and column to account for weird 90 degree rotations... 
+      board[square_coords[1]][square_coords[0]] = (piece_type, confidence)
+
+  print_board(board) 
+  print(generate_fen_string(board))
+
+
+def find_closest_square(piece_center: tuple[float, float]) -> tuple[int, int]: 
+  IMAGE_SIZE = 1640
+  EDGE_PADDING = 75
+  square_length = IMAGE_SIZE / 8
+
+  row = int((piece_center[0] - EDGE_PADDING) / square_length) 
+  column = int((piece_center[1] - EDGE_PADDING) / square_length) 
+  return (int(row), int(column)) 
+
+def generate_fen_string(piece_board) -> str: 
+  fen_string = ""
+  piece_to_fen = {
+    "black_pawn" : "p", 
+    "black_knight" : "n", 
+    "black_bishop" : "b", 
+    "black_queen" : "q", 
+    "black_king": "k", 
+    "black_rook" : "r", 
+    "white_pawn" : "P", 
+    "white_knight": "N",
+    "white_bishop" : "B", 
+    "white_queen" : "Q", 
+    "white_king" : "K", 
+    "white_rook" : "R"
+  }
+
+  for row in range(8): 
+    space_counter = 0
+    for col in range(8): 
+      if piece_board[row][col] != None: 
+        if space_counter > 0: 
+          fen_string += str(space_counter)
+          space_counter = 0
+        fen_string += piece_to_fen[piece_board[row][col][0]]
+      else: 
+        space_counter += 1
+    fen_string += "/"
+
+  fen_string = add_castle_rights(fen_string, True, True, True, True) 
+  fen_string = add_en_passant_eligibility(fen_string, "") 
+  fen_string = add_halfmove(fen_string, 0)
+  fen_string = add_fullmove(fen_string, 25) 
+
+  return fen_string
+
+def add_player_turn(fen_string: str, blacks_turn: bool) -> str:
+  fen_string += " "
+  if blacks_turn: 
+    fen_string += "b"
+  else: 
+    fen_string += "w"
+  return fen_string
+
+def add_castle_rights(fen_string: str, black_kingside: bool, black_queenside: bool, white_kingside: bool, white_queenside: bool) -> str: 
+  fen_string += " "
+  if black_kingside: 
+    fen_string += "k"
+  if black_queenside: 
+    fen_string += "q"
+  if white_kingside: 
+    fen_string += "K"
+  if white_queenside: 
+    fen_string += "Q"
+  if not black_kingside and not black_queenside and not white_kingside and not white_queenside: 
+    fen_string += "-"
+  return fen_string
+
+def add_en_passant_eligibility(fen_string: str, en_passant_eligible: str) -> str: 
+  # maybe add a check to make sure en_passant_eligible is in fact a square with a pawn on it... 
+  fen_string += " "
+  if en_passant_eligible != "":
+    fen_string += en_passant_eligible
+  else: 
+    fen_string += "-"
+  return fen_string
+
+# the last components of the fen string are halfmove and fullmove
+# haflmove is how many moves since the last pawn move... i will assume this is 0 because I can't expect the user to know this 
+# fullmove is how many total moves have happened in the game... I also can't reasonably assume that the user will know this 
+def add_halfmove(fen_string: str, halfmove: int) -> str: 
+  fen_string += " " + str(halfmove)
+  return fen_string
+
+def add_fullmove(fen_string: str, fullmove: int) -> str: 
+  fen_string += " " + str(fullmove) 
+  return fen_string
+
+def print_board(board): 
+  for x in range(8): 
+    for y in range(8): 
+      if board[x][y] == None: 
+        print("0", end=" ")
+      else: 
+        print(board[x][y][0], end=" ")
+    print()
+
+if __name__ == "__main__": 
+  main()

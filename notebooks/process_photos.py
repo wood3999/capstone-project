@@ -113,7 +113,8 @@ def process_photo(image, file_name: str):
   # draw_points(image, test.get_corners())
   # write_image(image, f"corners-{file_name}")
 
-  write_image(adjust_perspective(image, test.get_corners()), f"../testing/board_images/cropped-{file_name}")
+  # write_image(adjust_perspective(image, test.get_corners()), f"../testing/board_images/cropped-{file_name}")
+  return adjust_perspective(image, test.get_corners())
 
 def adjust_perspective(image, corners, board=1640, buffer=75):
   size = board + 2 * buffer

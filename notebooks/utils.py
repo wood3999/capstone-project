@@ -9,7 +9,10 @@ def is_kinda_vertical(line):
    return abs(y2 - y1) > abs(x2 - x1)
 
 def write_image(image, name): 
-   cv.imwrite(f"../data/testing/{name}.jpeg", image)
+   cv.imwrite(f"/Users/tatewoodward/Coding/Projects/capstone-project/data/testing/{name}.jpeg", image)
+
+def draw_point(image, point): 
+   cv.circle(image, (int(point[0]), int(point[1])), 25, (0, 0, 255), -1) 
 
 def draw_points(image, point_list): 
    for point in point_list: 
