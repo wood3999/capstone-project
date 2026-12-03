@@ -3,3 +3,4 @@ data/*.yolo26
 data/testing
 models/
 *.pt
+.DS_Store
