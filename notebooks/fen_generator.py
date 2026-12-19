@@ -1,7 +1,7 @@
 import cv2 as cv 
 from ultralytics import YOLO
-from process_photos import process_photo
-from utils import draw_points, write_image, draw_point
+from .process_photos import process_photo
+from .utils import draw_points, write_image, draw_point
 
 def main(): 
   test_image = "/Users/tatewoodward/Coding/Projects/capstone-project/data/testing/board_images/starting_position.jpeg"

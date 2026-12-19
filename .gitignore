@@ -1,6 +1,14 @@
-*/__pycache__
+__pycache__/
 data/*.yolo26
 data/testing
 models/
 *.pt
 .DS_Store
+node_modules
+.env
+.env.local
+.env.*.local
+dist 
+dist-ssr
+.venv
+ChessCam.egg-info

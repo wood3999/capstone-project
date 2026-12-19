@@ -2,7 +2,7 @@ import sys
 import cv2 as cv
 import numpy as np
 from sklearn.cluster import DBSCAN
-from utils import draw_points, write_image, distance_to, within_threshold
+from .utils import draw_points, write_image, distance_to, within_threshold
 
 '''
 Once I've processed a photo of a chessboard, it's likely that not all of the corners were picked up. So, this class 

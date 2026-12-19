@@ -1,8 +1,8 @@
 import cv2 as cv 
 import numpy as np 
 from sklearn.cluster import DBSCAN
-from utils import draw_points, write_image, is_kinda_vertical, distance_to, within_threshold
-from chessboard import Chessboard
+from .utils import draw_points, write_image, is_kinda_vertical, distance_to, within_threshold
+from .chessboard import Chessboard
 import pandas as pd
 from pathlib import Path
 import sys
@@ -31,7 +31,7 @@ def main():
 
   if len(sys.argv) < 2: 
     print("Debugging - Enter the directory containing the photos as the command line argument to run on a dataset")
-    image = cv.imread("/Users/tatewoodward/Coding/Projects/capstone-project/data/testing/board_images/starting_position.jpeg")
+    image = cv.imread("/Users/tatewoodward/Coding/Projects/capstone-project/data/testing/board_images/starting_position_2.jpeg")
     process_photo(image, file_name="test")
     sys.exit()
 
@@ -41,7 +41,6 @@ def main():
         print(f"{file.name}")
         if (file.name.endswith(".jpg")):
           image = cv.imread(f"../data/{sys.argv[1]}/{directory}/images/{file.name}")
-          
           process_photo(image, file_name=file.name.removesuffix(".jpeg"))
   else: 
     for file in Path(f"../data/testing/board_images").iterdir():
@@ -57,17 +56,28 @@ def process_photo(image, file_name: str):
   grayscale = cv.cvtColor(image, cv.COLOR_BGR2GRAY)
   blur = cv.GaussianBlur(grayscale, (kernel_size, kernel_size), 3)
   edges = cv.Canny(blur, 50, 100)
+  # black_canvas = np.zeros_like(image) 
+  # black_canvas[edges == 255] = [255, 255, 255] 
+  # write_image(black_canvas, "canny")
+  # test = image.copy()
   lines = cv.HoughLinesP(edges, 1, np.pi / 180, threshold=100, minLineLength=20, maxLineGap=150)
+
+  # if lines is not None: 
+  #   for line in lines: 
+  #     x1, y1, x2, y2 = line
+  #     cv.line(test, (x1, y1), (x2, y2), (0, 0, 255), 5)
+
+  # write_image(test, "hough")
 
   clustered_corners = find_points_from_lines(lines)
   most_common_dist = find_most_common_dist(clustered_corners) 
   filtered_corners = []
 
-  temp = image.copy()
-  draw_points(temp, clustered_corners)
-  # cv.line(temp, (int(clustered_corners[15][0]), int(clustered_corners[15][1])), (int(clustered_corners[15][0] + most_common_dist), 
-  #                                                                                int(clustered_corners[15][1])), (255, 0, 0), 10)
-  write_image(temp, f"clustered-{file_name}")
+  # temp = image.copy()
+  # draw_points(temp, clustered_corners)
+  # # # cv.line(temp, (int(clustered_corners[15][0]), int(clustered_corners[15][1])), (int(clustered_corners[15][0] + most_common_dist), 
+  # # #                                                                                int(clustered_corners[15][1])), (255, 0, 0), 10)
+  # write_image(temp, f"clustered-{file_name}")
 
 
   # filtering the corners by how many good neighbors they have 
@@ -81,9 +91,9 @@ def process_photo(image, file_name: str):
           if num_times == 2: 
             filtered_corners.append(point_1)
 
-  filtered = image.copy()
-  draw_points(filtered, filtered_corners)
-  write_image(filtered, "filtered")
+  # filtered = image.copy()
+  # draw_points(filtered, filtered_corners)
+  # write_image(filtered, "filtered")
 
   verified_points = []
 
@@ -92,15 +102,19 @@ def process_photo(image, file_name: str):
     if score < INITIAL_VERIFICATION_SCORE_REQUIREMENT:
       verified_points.append(point_1) 
 
+  initially_verified = verified_points
+
   length = 0
 
   while len(verified_points) != length: 
     length = len(verified_points)
     verified_points = verify_neighbors(verified_points, clustered_corners, most_common_dist)
 
-  temp = image.copy()
-  draw_points(temp, verified_points)
-  write_image(temp, f"verified_{file_name}")
+  # temp = image.copy()
+  # draw_points(temp, clustered_corners)
+  # draw_points(temp, verified_points, (0, 234, 255))
+  # draw_points(temp, initially_verified, (0, 255, 0))
+  # write_image(temp, f"verified_{file_name}")
 
   test = Chessboard(most_common_dist)
   try: 
@@ -110,10 +124,10 @@ def process_photo(image, file_name: str):
     print(err, file_name)
     return None
 
-  draw_points(image, test.get_corners())
-  write_image(image, f"corners-{file_name}")
+  # draw_points(image, test.get_corners())
+  # write_image(image, f"corners-{file_name}")
 
-  write_image(adjust_perspective(image, test.get_corners()), f"../testing/board_images/cropped-{file_name}")
+  # write_image(adjust_perspective(image, test.get_corners()), f"../testing/board_images/cropped-{file_name}")
   return adjust_perspective(image, test.get_corners())
 
 def adjust_perspective(image, corners, board=1640, buffer=75):
@@ -221,7 +235,7 @@ def find_line_intersection(line1, line2) -> tuple[float, float]:
   return (x, y)
 
 def find_points_from_lines(hough_lines): 
-  image = cv.imread("/Users/tatewoodward/Coding/Projects/capstone-project/data/testing/board_images/starting_position.jpeg")
+  # image = cv.imread("/Users/tatewoodward/Coding/Projects/capstone-project/data/testing/board_images/starting_position_2.jpeg")
   horizontal_lines = []
   vertical_lines = []
   corners = []
@@ -238,8 +252,8 @@ def find_points_from_lines(hough_lines):
         if x != None and y!= None:
           corners.append((round(x), round(y))) 
 
-  draw_points(image, corners)
-  write_image(image, "unclustered")
+  # draw_points(image, corners)
+  # write_image(image, "unclustered")
   pts = np.asarray(corners)
   labels = DBSCAN(eps=20, min_samples=3).fit_predict(pts)
   return [tuple(pts[labels == k].mean(axis=0).tolist()) for k in np.unique(labels)]
