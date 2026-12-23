@@ -1,7 +1,11 @@
 import cv2 as cv 
 from ultralytics import YOLO
-from .process_photos import process_photo
-from .utils import draw_points, write_image, draw_point
+if __package__: 
+  from .process_photos import process_photo
+  from .utils import draw_points, write_image, draw_point
+else: 
+  from process_photos import process_photo
+  from utils import draw_points, write_image, draw_point
 
 def main(): 
   test_image = "/Users/tatewoodward/Coding/Projects/capstone-project/data/testing/board_images/starting_position.jpeg"
@@ -10,22 +14,25 @@ def main():
 
   model = YOLO("/Users/tatewoodward/Coding/Projects/capstone-project/models/Cropped_100/weights/best.pt")
   results = model.predict(processed_image)
+  board = create_piece_board(results)
 
+  print()
+  # print_board(board) 
+  print(generate_fen_pieces(board))
+  print(convert_numbers_to_spaces(generate_fen_pieces(board)))
+
+def create_piece_board(model_output): 
   board = [[None for _ in range(8)] for _ in range(8)]
 
-  for result in results:
+  for result in model_output:
     for box in result.boxes:
       piece_type = result.names[int(box.cls[0])]
       x, y, width, height = box.xywh[0].tolist()
       confidence = float(box.conf[0])
       piece_center = (x, y) 
       square_coords = find_closest_square(piece_center) 
-      # have to change the row and column to account for weird 90 degree rotations... 
-      board[square_coords[1]][square_coords[0]] = (piece_type, confidence)
-
-  print_board(board) 
-  print(generate_fen_string(board))
-
+      board[square_coords[0]][square_coords[1]] = (piece_type, confidence)
+  return board
 
 def find_closest_square(piece_center: tuple[float, float]) -> tuple[int, int]: 
   IMAGE_SIZE = 1640
@@ -36,7 +43,8 @@ def find_closest_square(piece_center: tuple[float, float]) -> tuple[int, int]:
   column = int((piece_center[1] - EDGE_PADDING) / square_length) 
   return (int(row), int(column)) 
 
-def generate_fen_string(piece_board) -> str: 
+# creates the part of the fen string responsible for piece positions
+def generate_fen_pieces(piece_board) -> str: 
   fen_string = ""
   piece_to_fen = {
     "black_pawn" : "p", 
@@ -56,20 +64,24 @@ def generate_fen_string(piece_board) -> str:
   for row in range(8): 
     space_counter = 0
     for col in range(8): 
-      if piece_board[row][col] != None: 
+      if piece_board[col][row] != None: 
         if space_counter > 0: 
           fen_string += str(space_counter)
           space_counter = 0
-        fen_string += piece_to_fen[piece_board[row][col][0]]
+        fen_string += piece_to_fen[piece_board[col][row][0]]
       else: 
         space_counter += 1
+        if space_counter == 8: 
+          fen_string += "8"
     fen_string += "/"
+  return fen_string[:-1]
 
+def generate_fen_string(piece_board) -> str: 
+  fen_string = generate_fen_pieces(piece_board)
   fen_string = add_castle_rights(fen_string, True, True, True, True) 
   fen_string = add_en_passant_eligibility(fen_string, "") 
   fen_string = add_halfmove(fen_string, 0)
   fen_string = add_fullmove(fen_string, 25) 
-
   return fen_string
 
 def add_player_turn(fen_string: str, blacks_turn: bool) -> str:
@@ -122,6 +134,17 @@ def print_board(board):
       else: 
         print(board[x][y][0], end=" ")
     print()
+
+def convert_numbers_to_spaces(fen_string: str) -> str: 
+  new_fen = ""
+  for char in fen_string: 
+    if char < '0' or char > '9': 
+      new_fen += char
+    else: 
+      for _ in range(int(char)): 
+        new_fen += ' '
+  return new_fen
+
 
 if __name__ == "__main__": 
   main()
