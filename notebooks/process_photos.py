@@ -1,11 +1,16 @@
 import cv2 as cv 
 import numpy as np 
 from sklearn.cluster import DBSCAN
-from .utils import draw_points, write_image, is_kinda_vertical, distance_to, within_threshold
-from .chessboard import Chessboard
 import pandas as pd
 from pathlib import Path
 import sys
+
+if __package__: 
+  from .utils import draw_points, write_image, is_kinda_vertical, distance_to, within_threshold
+  from .chessboard import Chessboard
+else: 
+  from utils import draw_points, write_image, is_kinda_vertical, distance_to, within_threshold
+  from chessboard import Chessboard
 
 # How many pixels away a point can be to still be considered horizontal or vertical to another point
 VERTICAL_HORIZONTAL_THRESHOLD = 25 
@@ -144,6 +149,7 @@ def adjust_perspective(image, corners, board=1640, buffer=75):
 
   matrix = cv.getPerspectiveTransform(src, dst)
   final_image = cv.warpPerspective(image, matrix, (size, size))
+  final_image = cv.flip(final_image, 0) # due to a bug where the image gets flipped in the persp. transform. this was the easy way out 
   return final_image
 
 def verify_neighbors(verified_points: tuple[tuple[float, float]], unverified_points: tuple[tuple[float, float]], most_common_dist: float) -> tuple[tuple[float, float]]: 
