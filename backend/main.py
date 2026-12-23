@@ -1,8 +1,9 @@
 from fastapi import FastAPI, File, HTTPException, UploadFile, Response, APIRouter
+import base64
 from pathlib import Path
 import cv2 
 import numpy as np
-from notebooks import process_photo
+from notebooks import process_photo, generate_fen_pieces, create_piece_board, find_pieces
 
 app = FastAPI()
 
@@ -21,11 +22,17 @@ def uploadImage(file: UploadFile = File(...)):
     raise HTTPException(400, "Not a valid image")
 
   image = process_photo(image, "test")
+  model_output = find_pieces(image) # have the model option param if i change from cropped_100
+  piece_board = create_piece_board(model_output)
+  partial_fen = generate_fen_pieces
 
   success, encoded_image = cv2.imencode(".jpg", image)
   if not success: 
     raise HTTPException(500, "Failed to encode image")
 
-  return Response(content=encoded_image.tobytes(), media_type="image/jpeg") 
+  return {
+    "image" : base64.b64encode(encoded_image.tobytes()).decode("ascii"),
+    "partial_fen" : partial_fen
+  }
 
 app.include_router(router) 

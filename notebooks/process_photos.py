@@ -4,6 +4,7 @@ from sklearn.cluster import DBSCAN
 import pandas as pd
 from pathlib import Path
 import sys
+from ultralytics import YOLO
 
 if __package__: 
   from .utils import draw_points, write_image, is_kinda_vertical, distance_to, within_threshold
@@ -264,7 +265,6 @@ def find_points_from_lines(hough_lines):
   labels = DBSCAN(eps=20, min_samples=3).fit_predict(pts)
   return [tuple(pts[labels == k].mean(axis=0).tolist()) for k in np.unique(labels)]
 
-
 def calculate_score(point: tuple[float, float], verified_points: tuple[tuple[float, float]], most_common_dist: float, avg=False) -> float:
   score = []
   for verified in verified_points: 
@@ -280,6 +280,11 @@ def point_by_point(image, points: tuple[tuple[float, float]]) -> None:
     new_image = image.copy()
     cv.circle(new_image, (int(point[0]), int(point[1])), 20, (0, 0, 255), -1) 
     cv.imwrite(f"/Users/tatewoodward/Coding/Projects/capstone-project/data/testing/{x}.jpeg", new_image)
+
+def find_pieces(image, model="Cropped_100"): 
+  model = YOLO(f"/Users/tatewoodward/Coding/Projects/capstone-project/models/{model}/weights/best.pt")
+  return model.predict(image, conf=0.75, iou=0.8, agnostic_nms=True)
+
 
 if __name__ == "__main__": 
   main()
