@@ -1,4 +1,6 @@
 import { useRef, useState, type ChangeEvent } from "react";
+import { Chessboard, type SquareHandlerArgs} from 'react-chessboard';
+import { fen_replace } from "./utils.ts"; 
 import "./BoardUpload.css";
 
 export default function ChessboardUpload() {
@@ -8,7 +10,10 @@ export default function ChessboardUpload() {
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [fen, setFen] = useState<string | null>(null);
+  const [castleRights, setCastleRights] = useState<string>(''); // REMEMBER: i'm defaulting to '' for no castling, but actual fen should default to '-'
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const [squareStyles, setSquareStyles] = useState<Record<string, React.CSSProperties>>({});
+  const [selectedSquare, setSelectedSquare] = useState<string | null>(null);
 
   function handleChange(e: ChangeEvent<HTMLInputElement>) {
     const uploadedFile = e.target.files?.[0]
@@ -18,6 +23,7 @@ export default function ChessboardUpload() {
     setError(null);
   }
 
+  // FIXME: the <input> still remembers the name of the file that was uploaded the next time the dialog is opened
   function resetEverything() {
     if (resultUrl) URL.revokeObjectURL(resultUrl);
     setResultUrl(null);
@@ -52,8 +58,12 @@ export default function ChessboardUpload() {
       }
       const data = await res.json();
       //TODO: stagger the json delivery so the image processing is faster 
+
       setResultUrl(`data:image/jpeg;base64,${data.image}`);
       setFen(data.partial_fen);
+      setCastleRights(data.castle_rights);
+
+      console.log(data);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
@@ -62,6 +72,29 @@ export default function ChessboardUpload() {
   }
 
 
+  const boardOptions = {
+    position: fen ?? undefined, 
+    allowDragging: false, 
+    onSquareClick: (args: SquareHandlerArgs) => { 
+      setSelectedSquare(args.square); 
+      setSquareStyles({[args.square]: { backgroundColor: "rgba(220, 38, 38, 1)" }, }); 
+    }, 
+    squareStyles : squareStyles,
+    allowDrawingArrows : false
+  };
+
+  const miniBoardOptions = {
+    chessboardColumns: 7, 
+    chessboardRows: 2, 
+    allowDragging: false,  
+    position: "1qkbnrp/1QKBNRP", 
+    allowDrawingArrows: false, 
+    onSquareClick: (args: SquareHandlerArgs) => { 
+      if (fen && selectedSquare) setFen(fen_replace(selectedSquare, args.piece?.pieceType ?? null, fen));
+    },
+  };
+
+  //TODO: Write a claude skill for exaclty how I want it to edit my tsx files. 
   return (
     <>
       <button onClick={() => dialogRef.current?.showModal()}>Submit</button>
@@ -71,7 +104,7 @@ export default function ChessboardUpload() {
         aria-labelledby="uploadTitle"
       >
         <header className="upload-header">
-          <h2 id="uploadTitle">Upload chessboard</h2>
+          <h2 id="uploadTitle">Upload Chessboard</h2>
           <button
             type="button"
             className="close-button"
@@ -82,11 +115,19 @@ export default function ChessboardUpload() {
           </button>
         </header>
 
-        <div className="preview">
-          {resultUrl ? (
-            <img src={resultUrl} alt="Processed chessboard" />
-          ) : (
-            <p>Choose a photo of a chessboard to preview it here</p>
+        <div className="stage">
+          <div className="preview">
+            {resultUrl ? (
+              <img src={resultUrl} alt="Processed chessboard" />
+            ) : (
+              <p>Choose a photo of a chessboard to preview it here</p>
+            )}
+          </div>
+
+          {submitted && !loading && (
+            <div className="board-panel">
+              <Chessboard options={boardOptions} />
+            </div>
           )}
         </div>
 
@@ -96,14 +137,14 @@ export default function ChessboardUpload() {
           </p>
         )}
 
-        <div className="upload-row">
-          {!submitted || loading ? (
-          <>
+        {!submitted || loading ? (
+          <div className="upload-row">
             <input
               type="file"
               accept="image/*"
               aria-label="Chessboard image"
-              onChange={handleChange}/>
+              onChange={handleChange}
+            />
             <button
               type="button"
               className="submit-button"
@@ -112,23 +153,49 @@ export default function ChessboardUpload() {
             >
               {loading ? "Processing..." : "Submit"}
             </button>
-          </>
-          ) : (
-          <form>
-            <fieldset>
-              <legend>Which player's turn is it?</legend>
-              <div>
-                <input type="radio" id="white-option" name="player-turn" value="white"/>
-                <label htmlFor="white-option">White</label>
-                <input type="radio" id="black-option" name="player-turn" value="black"/>
-                <label htmlFor="black-option">Black</label>
-              </div>
-              
-            </fieldset>
-          </form>
-          )}
+          </div>
+        ) : (
+          <form className="review-form">
+            <div className="settings">
+              <fieldset className="option-group">
+                <legend>Which player's turn is it?</legend>
+                <div className="options">
+                  <label className="option" htmlFor="white-option">
+                    <input type="radio" id="white-option" name="player-turn" value="white" />
+                    White
+                  </label>
+                  <label className="option" htmlFor="black-option">
+                    <input type="radio" id="black-option" name="player-turn" value="black" />
+                    Black
+                  </label>
+                </div>
+              </fieldset>
 
-        </div>
+              <fieldset className="option-group">
+                <legend>Castling Rights</legend>
+                <div className="options two-col">
+                  <label className="option" htmlFor="white-kingside">
+                    <input type="checkbox" id="white-kingside" name="castle-rights" value="K" checked={castleRights?.includes('K')} onChange={(e)=> e.target.checked ? setCastleRights(castleRights + 'K') : setCastleRights(castleRights?.replace('K', ''))}/>
+                    White Kingside
+                  </label>
+                  <label className="option" htmlFor="white-queenside">
+                    <input type="checkbox" id="white-queenside" name="castle-rights" value="Q" checked={castleRights?.includes('Q')} onChange={(e)=> e.target.checked ? setCastleRights(castleRights + 'Q') : setCastleRights(castleRights?.replace('Q', ''))}/>
+                    White Queenside
+                  </label>
+                  <label className="option" htmlFor="black-kingside">
+                    <input type="checkbox" id="black-kingside" name="castle-rights" value="k" checked={castleRights?.includes('k')} onChange={(e)=> e.target.checked ? setCastleRights(castleRights + 'k') : setCastleRights(castleRights?.replace('k', ''))}/>
+                    Black Kingside
+                  </label>
+                  <label className="option" htmlFor="black-queenside">
+                    <input type="checkbox" id="black-queenside" name="castle-rights" value="q" checked={castleRights?.includes('q')} onChange={(e)=> e.target.checked ? setCastleRights(castleRights + 'q') : setCastleRights(castleRights?.replace('q', ''))}/>
+                    Black Queenside
+                  </label>
+                </div>
+              </fieldset>
+            </div>
+          </form>
+        )}
+      <Chessboard options={miniBoardOptions} />
       </dialog>
     </>
   );

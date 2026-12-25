@@ -1,8 +1,14 @@
 .upload-dialog {
+  /* Panel size scales with window height so everything fits on a laptop */
+  --panel: clamp(260px, calc(100vh - 360px), 440px);
+  --gap: 16px;
+
   box-sizing: border-box;
-  width: min(440px, calc(100vw - 32px));
+  width: calc(var(--panel) * 2 + var(--gap) + 40px);
+  max-width: calc(100vw - 32px);
   max-height: calc(100vh - 32px);
   padding: 20px;
+  overflow-y: auto;
   border: none;
   border-radius: 16px;
   background: #fff;
@@ -15,13 +21,15 @@
 .upload-dialog[open] {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--gap);
 }
 
 .upload-dialog::backdrop {
   background: rgba(15, 18, 22, 0.55);
   backdrop-filter: blur(3px);
 }
+
+/* ---------- header ---------- */
 
 .upload-header {
   display: flex;
@@ -53,15 +61,41 @@
   color: #1f2328;
 }
 
+/* ---------- images ---------- */
+
+/* One column until the digital board exists, then two equal columns */
+.stage {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--gap);
+}
+
+.stage:has(.board-panel) {
+  grid-template-columns: 1fr 1fr;
+}
+
 .preview {
   display: grid;
   place-items: center;
-  height: 300px;
-  flex-shrink: 0;
+  height: var(--panel);
+  min-width: 0;
   overflow: hidden;
   border: 2px dashed #d0d7de;
-  border-radius: 12px;
+  /* the image and chessboard should not have rounded corners
+  /* border-radius: 12px; */
   background: #f6f8fa;
+}
+
+/* Solid border once there is an image to show */
+.preview:has(img) {
+  border-style: solid;
+  border-color: #e3e7eb;
+}
+
+/* Side by side: make the processed image a square matching the board */
+.stage:has(.board-panel) .preview {
+  height: auto;
+  aspect-ratio: 1 / 1;
 }
 
 .preview img {
@@ -78,11 +112,20 @@
   text-align: center;
 }
 
+.board-panel {
+  min-width: 0;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  /* border-radius: 12px; */
+}
+
 .upload-error {
   margin: 0;
   color: #b42318;
   font-size: 0.9rem;
 }
+
+/* ---------- step 1: choose a file ---------- */
 
 .upload-row {
   display: flex;
@@ -90,7 +133,7 @@
   gap: 10px;
 }
 
-.upload-row input {
+.upload-row input[type="file"] {
   flex: 1;
   min-width: 0;
   padding: 6px;
@@ -100,7 +143,7 @@
   font-size: 0.9rem;
 }
 
-.upload-row input::file-selector-button {
+.upload-row input[type="file"]::file-selector-button {
   margin-right: 10px;
   padding: 6px 12px;
   border: none;
@@ -130,4 +173,70 @@
 .submit-button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+/* ---------- step 2: questions ---------- */
+
+.review-form {
+  margin: 0;
+  padding-top: var(--gap);
+  border-top: 1px solid #eef0f2;
+}
+
+.settings {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.option-group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.option-group legend {
+  margin-bottom: 8px;
+  padding: 0;
+  color: #59636e;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.options {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.options.two-col {
+  grid-template-columns: 1fr 1fr;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid #d0d7de;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s;
+}
+
+.option:hover {
+  background: #f6f8fa;
+}
+
+.option:has(input:checked) {
+  border-color: #2f6f4f;
+  background: #eef6f1;
+}
+
+.option input {
+  margin: 0;
+  accent-color: #2f6f4f;
 }
