@@ -283,7 +283,7 @@ def point_by_point(image, points: tuple[tuple[float, float]]) -> None:
 
 def find_pieces(image, model="Cropped_100"): 
   model = YOLO(f"/Users/tatewoodward/Coding/Projects/capstone-project/models/{model}/weights/best.pt")
-  return model.predict(image, conf=0.75, iou=0.8, agnostic_nms=True)
+  return model.predict(image, iou=0.8, agnostic_nms=True)
 
 
 if __name__ == "__main__": 

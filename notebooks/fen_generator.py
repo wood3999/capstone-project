@@ -16,10 +16,11 @@ def main():
   results = model.predict(processed_image)
   board = create_piece_board(results)
 
-  print()
+  # print()
   # print_board(board) 
-  print(generate_fen_pieces(board))
-  print(convert_numbers_to_spaces(generate_fen_pieces(board)))
+  # print(generate_fen_pieces(board))
+  # print(convert_numbers_to_spaces(generate_fen_pieces(board)))
+  # print(convert_spaces_to_numbers(convert_numbers_to_spaces(generate_fen_pieces(board))))
 
 def create_piece_board(model_output): 
   board = [[None for _ in range(8)] for _ in range(8)]
@@ -71,8 +72,8 @@ def generate_fen_pieces(piece_board) -> str:
         fen_string += piece_to_fen[piece_board[col][row][0]]
       else: 
         space_counter += 1
-        if space_counter == 8: 
-          fen_string += "8"
+    if space_counter > 0: 
+      fen_string += str(space_counter)
     fen_string += "/"
   return fen_string[:-1]
 
@@ -126,6 +127,22 @@ def add_fullmove(fen_string: str, fullmove: int) -> str:
   fen_string += " " + str(fullmove) 
   return fen_string
 
+def rule_out_castle_rights(partial_fen: str): 
+  castle_rights = ""
+  spaced_fen = convert_numbers_to_spaces(partial_fen)
+
+  if spaced_fen[9 * 7 + 4] == 'K': 
+    if spaced_fen[9 * 7 + 7] == 'R': 
+      castle_rights += 'K'
+    if spaced_fen[9 * 7] == 'R':
+      castle_rights += 'Q'
+  if spaced_fen[4] == 'k':
+    if spaced_fen[7] == 'r': 
+      castle_rights += 'k'
+    if spaced_fen[0] == 'r':
+      castle_rights += 'q'
+  return castle_rights
+  
 def print_board(board): 
   for x in range(8): 
     for y in range(8): 
@@ -145,6 +162,18 @@ def convert_numbers_to_spaces(fen_string: str) -> str:
         new_fen += ' '
   return new_fen
 
+def convert_spaces_to_numbers(fen_string: str) -> str: 
+  new_fen = ""
+  space_counter = 0
+  for char in fen_string: 
+    if char != ' ': 
+      if space_counter > 0: 
+        new_fen += str(space_counter)
+        space_counter = 0
+      new_fen += char
+    else: 
+      space_counter += 1
+  return new_fen
 
 if __name__ == "__main__": 
   main()

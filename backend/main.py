@@ -3,7 +3,7 @@ import base64
 from pathlib import Path
 import cv2 
 import numpy as np
-from notebooks import process_photo, generate_fen_pieces, create_piece_board, find_pieces
+from notebooks import process_photo, generate_fen_pieces, create_piece_board, find_pieces, rule_out_castle_rights
 
 app = FastAPI()
 
@@ -24,7 +24,9 @@ def uploadImage(file: UploadFile = File(...)):
   image = process_photo(image, "test")
   model_output = find_pieces(image) # have the model option param if i change from cropped_100
   piece_board = create_piece_board(model_output)
-  partial_fen = generate_fen_pieces
+  partial_fen = generate_fen_pieces(piece_board)
+  print(partial_fen)
+  estimated_castle_rights = rule_out_castle_rights(partial_fen)
 
   success, encoded_image = cv2.imencode(".jpg", image)
   if not success: 
@@ -32,7 +34,8 @@ def uploadImage(file: UploadFile = File(...)):
 
   return {
     "image" : base64.b64encode(encoded_image.tobytes()).decode("ascii"),
-    "partial_fen" : partial_fen
+    "partial_fen" : partial_fen,
+    "castle_rights" : estimated_castle_rights
   }
 
 app.include_router(router) 

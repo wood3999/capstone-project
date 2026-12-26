@@ -12,3 +12,4 @@ dist
 dist-ssr
 .venv
 ChessCam.egg-info
+Makefile

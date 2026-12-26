@@ -1,6 +1,6 @@
 import { useRef, useState, type ChangeEvent } from "react";
 import { Chessboard, type SquareHandlerArgs} from 'react-chessboard';
-import { fen_replace } from "./utils.ts"; 
+import { fenReplace, rotateClockwise } from "./utils.ts"; 
 import "./BoardUpload.css";
 
 export default function ChessboardUpload() {
@@ -90,7 +90,9 @@ export default function ChessboardUpload() {
     position: "1qkbnrp/1QKBNRP", 
     allowDrawingArrows: false, 
     onSquareClick: (args: SquareHandlerArgs) => { 
-      if (fen && selectedSquare) setFen(fen_replace(selectedSquare, args.piece?.pieceType ?? null, fen));
+      if (fen && selectedSquare) setFen(fenReplace(selectedSquare, args.piece?.pieceType ?? null, fen));
+      setSquareStyles({}); // todo: ideally the red would go away at the same time the piece is replaced. right now there is a small delay
+      setSelectedSquare(null);
     },
   };
 
@@ -196,6 +198,8 @@ export default function ChessboardUpload() {
           </form>
         )}
       <Chessboard options={miniBoardOptions} />
+      <button onClick={() => { if (fen) setFen(rotateClockwise(fen)) }}>Rotate Clockwise</button>
+      <button onClick={() => { if (fen) setFen(rotateClockwise(rotateClockwise(rotateClockwise(fen)))) }}>Rotate Counterclockwise</button>
       </dialog>
     </>
   );
